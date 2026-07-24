@@ -4,19 +4,22 @@ import json
 import sys
 from datetime import datetime
 
-DATEINAME = "todos.json"
-CONFIGNAME = "config.json"
+# APP DATA DIRECTORY
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+os.makedirs(APP_DIR, exist_ok=True)
 
-# --- HILFSFUNKTION FÜR PYINSTALLER RESSOURCEN (ICON FIX) ---
+DATEINAME = os.path.join(APP_DIR, "todos.json")
+CONFIGNAME = os.path.join(APP_DIR, "config.json")
+
+# RESOURCE MANAGEMENT
 def resource_path(relative_path):
-    """Gibt den absoluten Pfad zur Ressource zurück, egal ob im Quellcode oder als .exe"""
     try:
         base_path = sys._MEIPASS
     except Exception:
         base_path = os.path.abspath(".")
     return os.path.join(base_path, relative_path)
 
-# --- COLOR PALETTE AND CONSTANTS ---
+# CONSTANTS
 BG_FENSTER = ("#F4F7F6", "#101214")
 BG_CARD = ("#FFFFFF", "#1A1D21")
 BG_INNER = ("#F9FAFB", "#22262B")
@@ -25,11 +28,9 @@ ACCENT_COLOR = ("#3B82F6", "#60A5FA")
 ACCENT_HOVER = ("#2563EB", "#3B82F6")
 TEXT_MAIN = ("#1F2937", "#F3F4F6")
 TEXT_MUTED = ("#6B7280", "#9CA3AF")
-
 COLOR_DELETE = ("#EF4444", "#F87171")
 COLOR_DELETE_HOVER = ("#FEE2E2", "#451A1A")
 
-# INTERNAL Priority Map (Keys remain German in JSON for consistent sorting)
 PRIO_MAP = {
     "Sehr Wichtig": {"level": 3, "color": "#EF4444"},
     "Wichtig":      {"level": 2, "color": "#F59E0B"},
@@ -37,7 +38,7 @@ PRIO_MAP = {
 }
 PRIO_OPTIONS_INTERNAL = list(PRIO_MAP.keys())
 
-# UI Translations Dictionary
+# TRANSLATIONS
 TEXTE = {
     "Deutsch": {
         "title": "JM Workspace", "status": "● Online", "dark_mode": "Dunkel",
@@ -96,9 +97,8 @@ TEXTE = {
     }
 }
 
-# --- PERSISTENCE FUNCTIONS ---
+# DATA PERSISTENCE
 def lade_todos():
-    """Load task data safely from JSON file with schema migration fallback."""
     if os.path.exists(DATEINAME):
         try:
             with open(DATEINAME, "r", encoding="utf-8") as datei:
@@ -120,15 +120,13 @@ def lade_todos():
     return []
 
 def speichere_todos(todos_liste):
-    """Save task list data to JSON file."""
     try:
         with open(DATEINAME, "w", encoding="utf-8") as datei:
             json.dump(todos_liste, datei, indent=4, ensure_ascii=False)
-    except IOError as e:
-        print(f"Error saving todo file: {e}")
+    except IOError:
+        pass
 
 def lade_config():
-    """Load configuration settings or return defaults."""
     if os.path.exists(CONFIGNAME):
         try:
             with open(CONFIGNAME, "r", encoding="utf-8") as datei:
@@ -138,14 +136,13 @@ def lade_config():
     return {"sprache": "Deutsch", "theme": "Dark", "sort": "Priorität", "filter": "Alle"}
 
 def speichere_config(config_dict):
-    """Save configuration settings to JSON file."""
     try:
         with open(CONFIGNAME, "w", encoding="utf-8") as datei:
             json.dump(config_dict, datei, indent=4, ensure_ascii=False)
-    except IOError as e:
-        print(f"Error saving config file: {e}")
+    except IOError:
+        pass
 
-# --- HELPER FUNCTIONS FOR PRIORITY TRANSLATION ---
+# HELPERS
 def get_translated_prio_options(sprache):
     txt = TEXTE[sprache]
     return [txt["prio_high"], txt["prio_med"], txt["prio_low"]]
@@ -164,7 +161,7 @@ def translate_prio_to_ui(internal_prio, sprache):
     if internal_prio == "Nicht Wichtig": return txt["prio_low"]
     return internal_prio
 
-# --- UI DIALOGS ---
+# DIALOGS
 class EditDialog(ctk.CTkToplevel):
     def __init__(self, master, sprache, aktueller_text, aktuelle_prio_intern):
         super().__init__(master)
@@ -223,7 +220,7 @@ class EditDialog(ctk.CTkToplevel):
         self.master.wait_window(self)
         return self.result_text, self.result_prio_intern
 
-# --- MAIN APPLICATION CLASS ---
+# MAIN APPLICATION
 class TodoApp(ctk.CTk):
     def __init__(self):
         super().__init__()
@@ -254,11 +251,9 @@ class TodoApp(ctk.CTk):
         self.font_task_done = ctk.CTkFont(family="Segoe UI", size=13, overstrike=True)
         self.font_date = ctk.CTkFont(family="Segoe UI", size=10)
 
-        # Build initial layout
         self.init_ui()
 
     def init_ui(self):
-        """Initializes or completely rebuilds the UI structure safely."""
         for child in self.winfo_children():
             child.destroy()
 
@@ -272,7 +267,6 @@ class TodoApp(ctk.CTk):
         self.liste_aktualisieren()
 
     def set_app_icon(self):
-        """Sets the application icon safely with PyInstaller resource path support."""
         try:
             import ctypes
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("jmworkspace.todoapp.v1")
@@ -381,7 +375,6 @@ class TodoApp(ctk.CTk):
         self.clean_btn = ctk.CTkButton(self, text=self.txt["clean_btn"], fg_color="transparent", border_width=1, border_color=ACCENT_COLOR, text_color=ACCENT_COLOR, hover_color=BG_INNER, font=self.font_ui_bold, command=self.erledigte_loeschen, height=36, corner_radius=8)
         self.clean_btn.pack(pady=(5, 15), padx=20, fill="x")
 
-    # --- EVENT HANDLERS AND LOGIC ---
     def theme_wechseln(self):
         modus = "Dark" if self.theme_switch.get() == 1 else "Light"
         ctk.set_appearance_mode(modus)
@@ -394,7 +387,6 @@ class TodoApp(ctk.CTk):
         self.txt = TEXTE[self.sprache]
         self.config["sprache"] = neue_sprache
         speichere_config(self.config)
-
         self.init_ui()
 
     def ui_event_sort_filter(self, ui_value, event_type):
@@ -497,7 +489,6 @@ class TodoApp(ctk.CTk):
         self.progress_label.configure(text=f"{self.txt['progress']} [ {int(p*100)}% ]")
 
     def liste_aktualisieren(self):
-        """Redraws task list items efficiently."""
         for w in self.liste_frame.winfo_children():
             w.destroy()
 
@@ -542,7 +533,6 @@ class TodoApp(ctk.CTk):
 
         self.fortschritt_updaten()
 
-# --- ENTRY POINT ---
 if __name__ == "__main__":
     app = TodoApp()
     app.mainloop()
