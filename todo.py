@@ -5,7 +5,10 @@ import sys
 from datetime import datetime
 
 # APP DATA DIRECTORY
-APP_DIR = os.path.dirname(os.path.abspath(__file__))
+if os.name == 'nt':
+    APP_DIR = os.path.join(os.getenv('APPDATA', os.path.expanduser("~")), "JM_Todo")
+else:
+    APP_DIR = os.path.join(os.path.expanduser("~"), ".jm_todo")
 os.makedirs(APP_DIR, exist_ok=True)
 
 DATEINAME = os.path.join(APP_DIR, "todos.json")
